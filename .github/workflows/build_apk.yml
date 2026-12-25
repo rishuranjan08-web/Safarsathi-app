@@ -17,6 +17,8 @@ jobs:
         run: |
           if [ -f "safarsathi_v1_1_viral_share.zip" ]; then
             unzip -o safarsathi_v1_1_viral_share.zip
+            sed -i 's/CardThemeData(/CardTheme(/g' safarsathi_v1_1/lib/core/theme/app_theme.dart
+            python3 -c 'import pathlib; p=pathlib.Path("safarsathi_v1_1/lib/features/explore/explore_screen.dart"); p.write_text(p.read_text().replace("nearestStation}\n${d.localFareTip", "nearestStation}\\n${d.localFareTip"))'
             echo "ready=true" >> $GITHUB_OUTPUT
           else
             echo "ready=false" >> $GITHUB_OUTPUT
