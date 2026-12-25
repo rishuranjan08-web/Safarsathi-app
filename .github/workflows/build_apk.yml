@@ -12,13 +12,11 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Check ZIP & Extract
+      - name: Extract SafarSathi v1.2
         id: extract
         run: |
-          if [ -f "safarsathi_v1_1_viral_share.zip" ]; then
-            unzip -o safarsathi_v1_1_viral_share.zip
-            sed -i 's/CardThemeData(/CardTheme(/g' safarsathi_v1_1/lib/core/theme/app_theme.dart
-            python3 -c 'import pathlib; p=pathlib.Path("safarsathi_v1_1/lib/features/explore/explore_screen.dart"); p.write_text(p.read_text().replace("nearestStation}\n${d.localFareTip", "nearestStation}\\n${d.localFareTip"))'
+          if [ -f "safarsathi_v1_2.zip" ]; then
+            unzip -o safarsathi_v1_2.zip
             echo "ready=true" >> $GITHUB_OUTPUT
           else
             echo "ready=false" >> $GITHUB_OUTPUT
@@ -38,17 +36,19 @@ jobs:
           flutter-version: '3.24.5'
           channel: 'stable'
 
-      - name: Build Release APK
+      - name: Build v1.2 Release APK
         if: steps.extract.outputs.ready == 'true'
-        working-directory: safarsathi_v1_1
+        working-directory: safarsathi_v1_2
         run: |
           flutter create --platforms=android --org com.safarsathi --project-name safarsathi .
+          sed -i 's/android:label="[^"]*"/android:label="SafarSathi"/g' android/app/src/main/AndroidManifest.xml
           flutter pub get
-          flutter build apk --release
+          dart run flutter_launcher_icons
+          flutter build apk --release --dart-define=GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
 
-      - name: Upload SafarSathi APK
+      - name: Upload SafarSathi v1.2 APK
         if: steps.extract.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: safarsathi-v1.1-release-apk
-          path: safarsathi_v1_1/build/app/outputs/flutter-apk/app-release.apk
+          name: safarsathi-v1.2-release-apk
+          path: safarsathi_v1_2/build/app/outputs/flutter-apk/app-release.apk
