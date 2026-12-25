@@ -1,0 +1,52 @@
+name: Build SafarSathi Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Check ZIP & Extract
+        id: extract
+        run: |
+          if [ -f "safarsathi_v1_1_viral_share.zip" ]; then
+            unzip -o safarsathi_v1_1_viral_share.zip
+            echo "ready=true" >> $GITHUB_OUTPUT
+          else
+            echo "ready=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Setup Java 17
+        if: steps.extract.outputs.ready == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter
+        if: steps.extract.outputs.ready == 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: 'stable'
+
+      - name: Build Release APK
+        if: steps.extract.outputs.ready == 'true'
+        working-directory: safarsathi_v1_1
+        run: |
+          flutter create --platforms=android --org com.safarsathi --project-name safarsathi .
+          flutter pub get
+          flutter build apk --release
+
+      - name: Upload SafarSathi APK
+        if: steps.extract.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: safarsathi-v1.1-release-apk
+          path: safarsathi_v1_1/build/app/outputs/flutter-apk/app-release.apk
