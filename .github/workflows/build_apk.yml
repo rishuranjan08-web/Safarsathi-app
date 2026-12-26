@@ -12,33 +12,35 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Extract SafarSathi v1.2
+      - name: Auto-Find & Extract Latest ZIP
         id: extract
         run: |
-          if [ -f "safarsathi_v1_2.zip" ]; then
-            unzip -o safarsathi_v1_2.zip
-            echo "ready=true" >> $GITHUB_OUTPUT
+          ZIP_FILE=$(find . -maxdepth 3 -name "*.zip" | head -n 1)
+          echo "Found ZIP: $ZIP_FILE"
+          if [ -n "$ZIP_FILE" ]; then
+            unzip -o "$ZIP_FILE" -d app_src
+            APP_DIR=$(dirname "$(find app_src -name "pubspec.yaml" | head -n 1)")
+            echo "app_dir=$APP_DIR" >> $GITHUB_OUTPUT
           else
-            echo "ready=false" >> $GITHUB_OUTPUT
+            echo "No ZIP file found in repo!"
+            ls -la
+            exit 1
           fi
 
       - name: Setup Java 17
-        if: steps.extract.outputs.ready == 'true'
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
       - name: Setup Flutter
-        if: steps.extract.outputs.ready == 'true'
         uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.24.5'
           channel: 'stable'
 
-      - name: Build v1.2 Release APK
-        if: steps.extract.outputs.ready == 'true'
-        working-directory: safarsathi_v1_2
+      - name: Build SafarSathi Release APK
+        working-directory: ${{ steps.extract.outputs.app_dir }}
         run: |
           flutter create --platforms=android --org com.safarsathi --project-name safarsathi .
           sed -i 's/android:label="[^"]*"/android:label="SafarSathi"/g' android/app/src/main/AndroidManifest.xml
@@ -49,8 +51,7 @@ jobs:
           flutter build apk --release --dart-define=GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
 
       - name: Upload SafarSathi v1.2 APK
-        if: steps.extract.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: safarsathi-v1.2-release-apk
-          path: safarsathi_v1_2/build/app/outputs/flutter-apk/app-release.apk
+          path: ${{ steps.extract.outputs.app_dir }}/build/app/outputs/flutter-apk/app-release.apk
