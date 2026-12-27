@@ -26,7 +26,7 @@ jobs:
 
       - name: Build SafarSathi Release APK
         run: |
-          ZIP_FILE=$(find . -maxdepth 3 -name "*.zip" | head -n 1)
+          ZIP_FILE="safarsathi_v1_3_superapp.zip"
           echo "Found ZIP: $ZIP_FILE"
           rm -rf _unzipped
           unzip -o "$ZIP_FILE" -d _unzipped
